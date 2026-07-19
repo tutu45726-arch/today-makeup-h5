@@ -21,7 +21,7 @@ const ADVICE={
 };
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-let sourceImage=null, sourceUrl='demo_portrait.jpg', landmarker=null, currentResult=null, cancelled=false;
+let sourceImage=null, sourceUrl='demo_portrait_ai.png', landmarker=null, currentResult=null, cancelled=false;
 let tutorials=[],baseTutorials=[],tutorialLoadPromise=null,creators=[],creatorLoadPromise=null,selectedScene='通勤',selectedCategory='全部',semanticExtractor=null,semanticEnabled=false,importDrafts=[];
 
 function go(id){$$('.screen').forEach(x=>x.classList.remove('active'));$('#'+id).classList.add('active');window.scrollTo({top:0,behavior:'instant'})}
@@ -29,8 +29,14 @@ $$('[data-go]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.go==='de
 function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 
 const canvas=$('#previewCanvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-$('#fileInput').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>12*1024*1024){toast('图片请小于 12MB');return}sourceUrl=URL.createObjectURL(file);await loadPreview(sourceUrl)});
-$('#demoBtn').addEventListener('click',async()=>{sourceUrl='demo_portrait.jpg';await loadPreview(sourceUrl);$('#consent').checked=true;updateAnalyzeState()});
+$('#albumInput').addEventListener('change',handlePhotoInput);$('#cameraInput').addEventListener('change',handlePhotoInput);
+async function handlePhotoInput(e){
+  const file=e.target.files?.[0];if(!file)return;if(file.size>25*1024*1024){toast('照片请小于 25MB');e.target.value='';return}if(file.type&&!file.type.startsWith('image/')){toast('请选择照片文件');e.target.value='';return}
+  if(sourceUrl.startsWith('blob:'))URL.revokeObjectURL(sourceUrl);const nextUrl=URL.createObjectURL(file);
+  try{sourceUrl=nextUrl;await loadPreview(sourceUrl);$('#fileMeta').textContent=`已选择：${file.name} · ${Math.max(1,Math.round(file.size/1024))}KB`;toast('照片已载入，可以开始分析')}
+  catch(err){console.error(err);URL.revokeObjectURL(nextUrl);sourceUrl='demo_portrait_ai.png';sourceImage=null;$('#uploadBox').classList.remove('has');updateAnalyzeState();$('#fileMeta').textContent='无法读取这张照片。若为 HEIC 格式，请在相册中导出或转换为 JPG 后重试。';toast('照片格式暂不受当前浏览器支持')}
+}
+$('#demoBtn').addEventListener('click',async()=>{if(sourceUrl.startsWith('blob:'))URL.revokeObjectURL(sourceUrl);sourceUrl='demo_portrait_ai.png';await loadPreview(sourceUrl);$('#fileMeta').textContent='当前使用：AI 生成标准正脸示例';$('#consent').checked=true;updateAnalyzeState()});
 $('#consent').addEventListener('change',updateAnalyzeState);
 function updateAnalyzeState(){$('#analyzeBtn').disabled=!(sourceImage&&$('#consent').checked)}
 
@@ -46,8 +52,8 @@ function checkImageQuality(c,w,h){
 $('#analyzeBtn').addEventListener('click',runAnalysis);$('#cancelBtn').addEventListener('click',()=>{cancelled=true;go('upload')});
 async function getLandmarker(){
   if(landmarker)return landmarker;const vision=await import(LIB_URL);const files=await vision.FilesetResolver.forVisionTasks(WASM_URL);
-  try{return landmarker=await vision.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL_URL,delegate:'GPU'},runningMode:'IMAGE',numFaces:2,minFaceDetectionConfidence:.55,minFacePresenceConfidence:.55})}
-  catch(e){return landmarker=await vision.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL_URL,delegate:'CPU'},runningMode:'IMAGE',numFaces:2,minFaceDetectionConfidence:.5,minFacePresenceConfidence:.5})}
+  try{return landmarker=await vision.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL_URL,delegate:'GPU'},runningMode:'IMAGE',numFaces:2,minFaceDetectionConfidence:.4,minFacePresenceConfidence:.4})}
+  catch(e){return landmarker=await vision.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL_URL,delegate:'CPU'},runningMode:'IMAGE',numFaces:2,minFaceDetectionConfidence:.35,minFacePresenceConfidence:.35})}
 }
 async function runAnalysis(){
   cancelled=false;$('#scanImage').src=sourceUrl;go('loading');setProgress(12,'正在准备分析模型','正在设备本地加载检测组件…');
@@ -56,7 +62,7 @@ async function runAnalysis(){
     if(result.faceLandmarks.length>1)return showError('检测到多张脸','请使用只有你本人的单人照片。',['裁剪掉背景中的其他人脸','使用距离更近的半身或证件式自拍']);
     const lm=result.faceLandmarks[0],pose=checkPose(lm);if(!pose.ok)return showError('拍摄角度不够正','脸部角度会影响长宽比例，请重新拍摄。',pose.tips);
     setProgress(70,'正在计算脸型比例','比较脸长、额头、颧骨与下颌…');await pause(180);currentResult=classify(lm);setProgress(92,'正在生成造型建议','匹配妆容与发型规则…');await pause(250);if(cancelled)return;renderResult(currentResult);setProgress(100,'分析完成','');await pause(180);go('result');
-  }catch(err){console.error(err);showError('分析组件加载失败','请重新打开本地预览服务后再试一次。',['请通过“启动预览.bat”打开页面','建议使用最新版 Chrome、Edge 或 Safari','也可以先用示例结果体验界面'])}
+  }catch(err){console.error(err);showError('分析组件加载失败','请刷新页面后重试，或更换最新版浏览器。',['确认网络连接正常','建议使用最新版 Chrome、Edge 或 Safari','也可以先用 AI 示例人像验证分析功能'])}
 }
 function setProgress(v,title,text){$('#progressBar').style.width=v+'%';$('#loadingTitle').textContent=title;$('#loadingText').textContent=text}
 function pause(ms){return new Promise(r=>setTimeout(r,ms))}
@@ -68,7 +74,7 @@ function classify(lm){
   const raw=FACE_ORDER.map(name=>{const t=PROFILES[name].v;const d=Math.sqrt(((v[0]-t[0])/.24)**2+((v[1]-t[1])/.13)**2+((v[2]-t[2])/.15)**2);return{name,raw:Math.exp(-.72*d)}}).sort((a,b)=>b.raw-a.raw);const max=raw[0].raw;raw.forEach((x,i)=>x.score=Math.max(18,Math.round(42+50*(x.raw/max)-i*2)));raw.sort((a,b)=>b.score-a.score);
   const primary=raw[0].name,secondary=raw[1].score>=raw[0].score-8?raw[1].name:null;return{primary,secondary,scores:raw,metrics:{ratio:v[0],forehead:v[1],jaw:v[2],symmetry:1-Math.abs(dist(p(lm,1),p(lm,234))-dist(p(lm,1),p(lm,454)))/cheek},manual:false}
 }
-function renderDemo(){currentResult={primary:'鹅蛋脸',secondary:'圆脸',scores:[{name:'鹅蛋脸',score:82},{name:'圆脸',score:73},{name:'心形脸',score:52},{name:'长脸',score:43},{name:'菱形脸',score:35},{name:'方脸',score:29}],metrics:{ratio:1.42,forehead:.87,jaw:.76,symmetry:.94},demo:true};sourceUrl='demo_portrait.jpg';renderResult(currentResult)}
+function renderDemo(){currentResult={primary:'鹅蛋脸',secondary:'圆脸',scores:[{name:'鹅蛋脸',score:82},{name:'圆脸',score:73},{name:'心形脸',score:52},{name:'长脸',score:43},{name:'菱形脸',score:35},{name:'方脸',score:29}],metrics:{ratio:1.42,forehead:.87,jaw:.76,symmetry:.94},demo:true};sourceUrl='demo_portrait_ai.png';renderResult(currentResult)}
 function displayName(r){return r.secondary?r.primary.replace('脸','')+'偏'+r.secondary:r.primary}
 function renderResult(r){
   $('#resultImage').src=sourceUrl;$('#faceName').textContent=displayName(r);$('#faceSummary').textContent=PROFILES[r.primary].summary;$('#confidence').textContent=(r.manual?'已手动修正':'匹配度 '+r.scores[0].score+'%');
@@ -83,8 +89,8 @@ $$('.tabs button').forEach(b=>b.addEventListener('click',()=>{$$('.tabs button')
 function renderChoices(selected){$('#faceChoices').innerHTML=FACE_ORDER.map(x=>`<button class="faceChoice ${x===selected?'selected':''}" data-face="${x}">${x}</button>`).join('');$$('.faceChoice').forEach(b=>b.addEventListener('click',()=>applyManual(b.dataset.face)))}
 $('#editFaceBtn').addEventListener('click',()=>{$('#faceModal').classList.add('open');$('#faceModal').setAttribute('aria-hidden','false')});$('#closeModal').addEventListener('click',closeModal);$('#faceModal').addEventListener('click',e=>{if(e.target.id==='faceModal')closeModal()});function closeModal(){$('#faceModal').classList.remove('open');$('#faceModal').setAttribute('aria-hidden','true')}
 function applyManual(name){currentResult.primary=name;currentResult.secondary=null;currentResult.manual=true;currentResult.scores=currentResult.scores.map(x=>({...x,score:x.name===name?100:Math.min(x.score,70)})).sort((a,b)=>b.score-a.score);renderResult(currentResult);closeModal();toast('已按你的选择更新建议')}
-$('#clearBtn').addEventListener('click',clearData);function clearData(){if(sourceUrl.startsWith('blob:'))URL.revokeObjectURL(sourceUrl);sourceImage=null;sourceUrl='demo_portrait.jpg';currentResult=null;ctx.clearRect(0,0,canvas.width,canvas.height);canvas.width=canvas.height=0;$('#uploadBox').classList.remove('has');$('#fileInput').value='';$('#consent').checked=false;$('#qualityBox').hidden=true;updateAnalyzeState();go('home');toast('当前照片与结果已清除')}
-$('#saveBtn').addEventListener('click',()=>toast('V3.4 暂不保存人脸报告，可使用系统截图留存'));
+$('#clearBtn').addEventListener('click',clearData);function clearData(){if(sourceUrl.startsWith('blob:'))URL.revokeObjectURL(sourceUrl);sourceImage=null;sourceUrl='demo_portrait_ai.png';currentResult=null;ctx.clearRect(0,0,canvas.width,canvas.height);canvas.width=canvas.height=0;$('#uploadBox').classList.remove('has');$('#albumInput').value='';$('#cameraInput').value='';$('#fileMeta').textContent='支持 JPG、PNG、WEBP；部分设备的 HEIC 照片需先转换为 JPG。';$('#consent').checked=false;$('#qualityBox').hidden=true;updateAnalyzeState();go('home');toast('当前照片与结果已清除')}
+$('#saveBtn').addEventListener('click',()=>toast('V3.4.1 暂不保存人脸报告，可使用系统截图留存'));
 
 const TUTORIALS_URL=new URL('./data/tutorials.json',import.meta.url).href;
 const CREATORS_URL=new URL('./data/creators.json',import.meta.url).href;

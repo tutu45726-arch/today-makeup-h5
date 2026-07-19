@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f5f0e7">
-  <title>今天化什么妆？｜V3.4 公开内测版</title>
+  <title>今天化什么妆？｜V3.4.1 照片选择修复版</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <main class="app">
   <section class="screen active" id="home">
-    <header class="topbar"><span class="brand">今天化什么妆？</span><span class="version">V3.4 公开内测</span></header>
+    <header class="topbar"><span class="brand">今天化什么妆？</span><span class="version">V3.4.1 公开内测</span></header>
     <div class="eyebrow">YOUR DAILY STYLE EDIT</div>
     <h1>看见脸型，<br><em>找到更适合你的美。</em></h1>
     <p class="lead">上传一张自然光正脸照，获得脸型比例、六型评分与可修正的造型建议。</p>
@@ -47,20 +47,26 @@
     <div class="step">02 / 03</div>
     <h2>选择正脸照片</h2>
     <p class="sub">支持 JPG、PNG、WEBP，建议照片清晰且只有一张脸。</p>
-    <label class="uploadBox" id="uploadBox" for="fileInput">
+    <div class="uploadBox" id="uploadBox">
       <canvas id="previewCanvas"></canvas>
-      <div class="placeholder" id="placeholder"><div class="camera">＋</div><b>点击拍照或选择照片</b><span>照片不会被上传到服务器</span></div>
-    </label>
-    <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" capture="user">
+      <div class="placeholder" id="placeholder"><div class="camera">＋</div><b>从相册选择或直接拍照</b><span>照片不会被上传到服务器</span></div>
+    </div>
+    <div class="sourceActions">
+      <label for="albumInput" class="sourceButton albumButton">▣ 从相册选择</label>
+      <label for="cameraInput" class="sourceButton cameraButton">◎ 直接拍照</label>
+    </div>
+    <input id="albumInput" type="file" accept="image/*">
+    <input id="cameraInput" type="file" accept="image/*" capture="user">
+    <div class="fileMeta" id="fileMeta">支持 JPG、PNG、WEBP；部分设备的 HEIC 照片需先转换为 JPG。</div>
     <div class="quality" id="qualityBox" hidden></div>
     <label class="consent"><input id="consent" type="checkbox"><span></span><p>我同意仅在当前设备上处理这张照片，用于本次脸型分析。</p></label>
     <button class="btn primary" id="analyzeBtn" disabled>开始分析 <span>→</span></button>
-    <button class="btn secondary" id="demoBtn">使用示例照片体验</button>
+    <button class="btn secondary" id="demoBtn">使用 AI 示例人像体验</button>
   </section>
 
   <section class="screen" id="loading">
     <header class="topbar"><span></span><span class="brand smallBrand">本地分析中</span><span></span></header>
-    <div class="scanCard"><img id="scanImage" src="demo_portrait.jpg" alt="待分析照片"><div class="mesh" id="mesh"></div><div class="scanLine"></div></div>
+    <div class="scanCard"><img id="scanImage" src="demo_portrait_ai.png" alt="AI 示例人像或待分析照片"><div class="mesh" id="mesh"></div><div class="scanLine"></div></div>
     <div class="loadingCopy"><div class="loaderRing"></div><h2 id="loadingTitle">正在准备分析模型</h2><p id="loadingText">首次使用需要加载检测组件，请稍候…</p></div>
     <div class="progress"><i id="progressBar"></i></div>
     <button class="btn textBtn dangerText" id="cancelBtn">取消分析</button>
@@ -77,7 +83,7 @@
     <header class="topbar"><button class="back" data-go="upload">←</button><span class="brand smallBrand">脸型分析报告</span><button class="share" id="saveBtn">保存</button></header>
     <div class="step">03 / 03 · 初步分析</div>
     <div class="profileCard">
-      <img id="resultImage" src="demo_portrait.jpg" alt="分析照片">
+      <img id="resultImage" src="demo_portrait_ai.png" alt="分析照片">
       <div><span class="miniLabel">YOUR FACE PROFILE</span><h2 id="faceName">鹅蛋偏圆脸</h2><p id="faceSummary">整体比例均衡，轮廓柔和，下颌收窄自然。</p><div class="confidence" id="confidence">匹配度 82%</div></div>
     </div>
     <div class="notice">结果来自关键点比例规则，仅供造型参考；发际线、拍摄角度和发型遮挡都可能影响判断。</div>
@@ -121,7 +127,7 @@
   </section>
 
   <section class="screen policyScreen" id="privacy">
-    <header class="topbar"><button class="back" data-go="home">←</button><span class="brand smallBrand">隐私与准确度说明</span><span class="version">V3.4</span></header>
+    <header class="topbar"><button class="back" data-go="home">←</button><span class="brand smallBrand">隐私与准确度说明</span><span class="version">V3.4.1</span></header>
     <section class="card policyIntro">
       <h2>照片留在你的设备里。</h2>
       <p>本网站在浏览器当前页面内提取面部关键点，不主动上传原始照片，不保存照片，也不建立可识别个人身份的人脸档案。</p>
@@ -145,7 +151,7 @@
   </section>
 
   <section class="screen libraryScreen" id="library">
-    <header class="topbar"><button class="back" id="libraryBack">←</button><span class="brand smallBrand">我的教程库</span><span class="version">V3.4</span></header>
+    <header class="topbar"><button class="back" id="libraryBack">←</button><span class="brand smallBrand">我的教程库</span><span class="version">V3.4.1</span></header>
     <div class="libraryStats" id="libraryStats"></div>
     <section class="card importCard">
       <div class="cardHead"><h3>批量粘贴抖音分享内容</h3><span>一次可粘贴多条</span></div>
