@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5f0e7">
+  <title>今天化什么妆？｜V3.4 公开内测版</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+  <section class="screen active" id="home">
+    <header class="topbar"><span class="brand">今天化什么妆？</span><span class="version">V3.4 公开内测</span></header>
+    <div class="eyebrow">YOUR DAILY STYLE EDIT</div>
+    <h1>看见脸型，<br><em>找到更适合你的美。</em></h1>
+    <p class="lead">上传一张自然光正脸照，获得脸型比例、六型评分与可修正的造型建议。</p>
+    <div class="hero brandHero" aria-label="脸型、妆容、发型与穿搭智能推荐">
+      <div class="brandOrb orbOne"></div><div class="brandOrb orbTwo"></div>
+      <div class="faceOutline"><i></i><span class="faceLine lineEye"></span><span class="faceLine lineCheek"></span><span class="faceLine lineJaw"></span></div>
+      <span class="floatTag tagFace">脸型分析</span><span class="floatTag tagMakeup">妆容</span><span class="floatTag tagHair">发型</span><span class="floatTag tagOutfit">穿搭</span>
+      <div class="brandMonogram">WHAT TO<br>WEAR & MAKE</div>
+      <div class="heroCopy"><b>照片只在当前设备分析</b><span>不上传 · 不建档 · 可随时重新选择</span></div>
+    </div>
+    <button class="btn primary" data-go="guide">开始脸型分析 <span>→</span></button>
+    <button class="btn textBtn" data-go="demoResult">先看看结果样式</button>
+    <div class="featureRow"><span>◌ 6 类评分</span><span>◇ 比例解析</span><span>✓ 手动修正</span></div>
+    <button class="privacyLink" data-go="privacy">隐私与准确度说明</button>
+  </section>
+
+  <section class="screen" id="guide">
+    <header class="topbar"><button class="back" data-go="home">←</button><span class="brand smallBrand">拍照准备</span><span></span></header>
+    <div class="step">01 / 03</div>
+    <h2>一张标准照片，<br>让结果更可靠</h2>
+    <div class="guideVisual">
+      <div class="oval"><div class="guideFace">☺</div><i class="line l1"></i><i class="line l2"></i></div>
+    </div>
+    <div class="checkList">
+      <div><i>✓</i><p><b>正脸平视镜头</b><span>不要歪头、仰头或低头</span></p></div>
+      <div><i>✓</i><p><b>自然光、无滤镜</b><span>避免强阴影和过度曝光</span></p></div>
+      <div><i>✓</i><p><b>露出完整轮廓</b><span>头发不要遮挡额头、颧骨与下颌</span></p></div>
+    </div>
+    <button class="btn primary" data-go="upload">我准备好了 <span>→</span></button>
+  </section>
+
+  <section class="screen" id="upload">
+    <header class="topbar"><button class="back" data-go="guide">←</button><span class="brand smallBrand">上传自拍</span><span></span></header>
+    <div class="step">02 / 03</div>
+    <h2>选择正脸照片</h2>
+    <p class="sub">支持 JPG、PNG、WEBP，建议照片清晰且只有一张脸。</p>
+    <label class="uploadBox" id="uploadBox" for="fileInput">
+      <canvas id="previewCanvas"></canvas>
+      <div class="placeholder" id="placeholder"><div class="camera">＋</div><b>点击拍照或选择照片</b><span>照片不会被上传到服务器</span></div>
+    </label>
+    <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" capture="user">
+    <div class="quality" id="qualityBox" hidden></div>
+    <label class="consent"><input id="consent" type="checkbox"><span></span><p>我同意仅在当前设备上处理这张照片，用于本次脸型分析。</p></label>
+    <button class="btn primary" id="analyzeBtn" disabled>开始分析 <span>→</span></button>
+    <button class="btn secondary" id="demoBtn">使用示例照片体验</button>
+  </section>
+
+  <section class="screen" id="loading">
+    <header class="topbar"><span></span><span class="brand smallBrand">本地分析中</span><span></span></header>
+    <div class="scanCard"><img id="scanImage" src="demo_portrait.jpg" alt="待分析照片"><div class="mesh" id="mesh"></div><div class="scanLine"></div></div>
+    <div class="loadingCopy"><div class="loaderRing"></div><h2 id="loadingTitle">正在准备分析模型</h2><p id="loadingText">首次使用需要加载检测组件，请稍候…</p></div>
+    <div class="progress"><i id="progressBar"></i></div>
+    <button class="btn textBtn dangerText" id="cancelBtn">取消分析</button>
+  </section>
+
+  <section class="screen" id="error">
+    <header class="topbar"><button class="back" data-go="upload">←</button><span class="brand smallBrand">需要重新拍摄</span><span></span></header>
+    <div class="stateIcon">!</div><h2 id="errorTitle">没有检测到清晰正脸</h2><p class="sub center" id="errorText">请换一张光线均匀、无遮挡的正脸照片再试一次。</p>
+    <div class="errorTips" id="errorTips"></div>
+    <button class="btn primary" data-go="upload">重新选择照片</button>
+  </section>
+
+  <section class="screen resultScreen" id="result">
+    <header class="topbar"><button class="back" data-go="upload">←</button><span class="brand smallBrand">脸型分析报告</span><button class="share" id="saveBtn">保存</button></header>
+    <div class="step">03 / 03 · 初步分析</div>
+    <div class="profileCard">
+      <img id="resultImage" src="demo_portrait.jpg" alt="分析照片">
+      <div><span class="miniLabel">YOUR FACE PROFILE</span><h2 id="faceName">鹅蛋偏圆脸</h2><p id="faceSummary">整体比例均衡，轮廓柔和，下颌收窄自然。</p><div class="confidence" id="confidence">匹配度 82%</div></div>
+    </div>
+    <div class="notice">结果来自关键点比例规则，仅供造型参考；发际线、拍摄角度和发型遮挡都可能影响判断。</div>
+
+    <section class="card">
+      <div class="cardHead"><h3>六型匹配</h3><button id="editFaceBtn">手动修正</button></div>
+      <div class="scores" id="scores"></div>
+    </section>
+    <section class="card">
+      <div class="cardHead"><h3>你的关键比例</h3><span>仅供造型参考</span></div>
+      <div class="metrics" id="metrics"></div>
+    </section>
+    <section class="card recommender">
+      <div class="cardHead"><h3>今天想要什么感觉？</h3><span>影响教程排序</span></div>
+      <div class="filterLabel">使用场景</div>
+      <div class="choiceChips" id="sceneFilters">
+        <button class="active" data-scene="通勤">通勤</button><button data-scene="约会">约会</button><button data-scene="拍照">拍照</button><button data-scene="出游">出游</button><button data-scene="聚会">聚会</button><button data-scene="正式场合">正式</button>
+      </div>
+      <div class="filterRow">
+        <label><span>熟练程度</span><select id="difficultyFilter"><option>全部</option><option>新手</option><option>进阶</option></select></label>
+        <label><span>可用时间</span><select id="durationFilter"><option value="0">不限</option><option value="10">10 分钟内</option><option value="20">20 分钟内</option><option value="40">40 分钟内</option></select></label>
+      </div>
+      <label class="needBox"><span>补充你的需求</span><input id="needInput" type="text" placeholder="例如：清透、显脸小、戴眼镜、基础款高级感"></label>
+      <div class="recommendActions"><button id="ruleRecommendBtn">更新推荐</button><button class="aiButton" id="semanticBtn">✦ 开启开源语义精选</button></div>
+      <div class="modelStatus" id="modelStatus">当前使用：脸型＋场景规则推荐</div>
+    </section>
+    <div class="tabs" role="tablist">
+      <button class="active" data-tab="makeup">妆容</button><button data-tab="hair">发型</button><button data-tab="color">色彩参考</button><button data-tab="outfit">穿搭</button><button data-tab="tutorial">教程推荐</button>
+    </div>
+    <section class="advice active" id="makeup"></section>
+    <section class="advice" id="hair"></section>
+    <section class="advice" id="color"></section>
+    <section class="advice" id="outfit"></section>
+    <section class="advice" id="tutorial">
+      <div class="tutorialTop"><div><b>为你精选</b><span id="recommendCount">正在读取教程库…</span></div><div class="tutorialTools"><button id="manageLibraryBtn" hidden>管理教程库</button><button id="resetFeedbackBtn">重置偏好</button></div></div>
+      <div class="choiceChips categoryChips" id="categoryFilters"><button class="active" data-category="全部">全部</button><button data-category="妆容">妆容</button><button data-category="发型">发型</button><button data-category="穿搭">穿搭</button><button data-category="色彩">色彩</button></div>
+      <div class="tutorialList" id="tutorialList"></div>
+    </section>
+    <button class="btn primary" data-go="upload">分析另一张照片</button>
+    <button class="btn textBtn" id="clearBtn">清除当前照片与结果</button>
+  </section>
+
+  <section class="screen policyScreen" id="privacy">
+    <header class="topbar"><button class="back" data-go="home">←</button><span class="brand smallBrand">隐私与准确度说明</span><span class="version">V3.4</span></header>
+    <section class="card policyIntro">
+      <h2>照片留在你的设备里。</h2>
+      <p>本网站在浏览器当前页面内提取面部关键点，不主动上传原始照片，不保存照片，也不建立可识别个人身份的人脸档案。</p>
+    </section>
+    <section class="card policyList">
+      <h3>我们如何处理数据</h3>
+      <p><b>照片：</b>仅用于当前页面的脸型比例分析。刷新或清除后不再由本页面使用。</p>
+      <p><b>文字需求：</b>默认使用本地规则。主动开启“开源语义精选”时，浏览器会下载公开模型，需求文字在当前设备计算。</p>
+      <p><b>个人偏好：</b>“适合我”、失效标记和个人导入教程只保存在当前浏览器本地。</p>
+    </section>
+    <section class="card policyList">
+      <h3>准确度边界</h3>
+      <p>脸型结果来自面部关键点比例规则，会受到角度、镜头畸变、光线、头发遮挡和表情影响。结果不是医学、生物识别或专业形象诊断。</p>
+      <p>个人色彩目前为造型色彩参考，并未完成专业肤色诊断。若脸型判断不符合本人认知，请使用“手动修正”。</p>
+    </section>
+    <section class="card policyList">
+      <h3>第三方内容</h3>
+      <p>教程卡片仅整理公开标题和原平台链接。点击后将离开本站并进入抖音，内容可用性与平台规则由第三方提供。</p>
+    </section>
+    <button class="btn primary" data-go="guide">我已了解，开始体验</button>
+  </section>
+
+  <section class="screen libraryScreen" id="library">
+    <header class="topbar"><button class="back" id="libraryBack">←</button><span class="brand smallBrand">我的教程库</span><span class="version">V3.4</span></header>
+    <div class="libraryStats" id="libraryStats"></div>
+    <section class="card importCard">
+      <div class="cardHead"><h3>批量粘贴抖音分享内容</h3><span>一次可粘贴多条</span></div>
+      <textarea id="sharePaste" placeholder="直接粘贴从抖音复制的分享文字和链接…"></textarea>
+      <div class="importActions"><button id="parseSharesBtn">解析并自动标签</button><button class="aiButton" id="semanticTagBtn" disabled>✦ 语义补全标签</button></div>
+      <div class="modelStatus" id="taggingStatus">支持 v.douyin.com 短链接；解析过程只在当前设备进行</div>
+    </section>
+    <section class="card previewCard" id="importPreviewCard" hidden>
+      <div class="cardHead"><h3>导入预览</h3><span id="draftCount">0 条</span></div>
+      <div class="draftList" id="draftList"></div>
+      <button class="btn primary" id="confirmImportBtn">加入我的教程库</button>
+    </section>
+    <section class="card libraryToolsCard">
+      <div class="cardHead"><h3>备份与迁移</h3><span>保存在当前浏览器</span></div>
+      <div class="libraryToolGrid"><button id="exportLibraryBtn">导出 JSON</button><label for="libraryFile">导入 JSON</label><button id="restoreLinksBtn">恢复失效标记</button></div>
+      <input id="libraryFile" type="file" accept="application/json,.json">
+    </section>
+    <section class="card">
+      <div class="cardHead"><h3>内容来源博主</h3><span id="creatorCount">正在读取…</span></div>
+      <div class="creatorList" id="creatorList"></div>
+    </section>
+    <section class="card">
+      <div class="cardHead"><h3>个人新增内容</h3><span id="customCount">0 条</span></div>
+      <div class="customList" id="customList"></div>
+    </section>
+  </section>
+
+  <div class="modal" id="faceModal" aria-hidden="true">
+    <div class="sheet"><div class="sheetHandle"></div><h3>哪个脸型更接近你？</h3><p>你的选择会立即更新妆容和发型建议。</p><div class="faceChoices" id="faceChoices"></div><button class="btn secondary" id="closeModal">取消</button></div>
+  </div>
+  <div class="toast" id="toast"></div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
